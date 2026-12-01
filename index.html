@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diseña tu estampación LEGO</title>
+<style>
+:root{--ink:#252525;--muted:#6b7280;--line:#c9cdd3;--paper:#f5f6f8;--accent:#345b9a;--accent2:#e9eff9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{padding:22px 26px 16px;background:white;border-bottom:1px solid #e2e5e9}
+h1{font-size:clamp(22px,3vw,30px);margin:0 0 6px}
+header p{margin:0;color:var(--muted);font-size:14px}
+main{max-width:1450px;margin:22px auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+.panel{background:white;border:1px solid #e1e4e8;border-radius:14px;padding:16px;box-shadow:0 2px 8px #202b3b0a}
+.board-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.board-head strong{font-size:16px}
+.small{font-size:12px;color:var(--muted)}
+.grid-wrap{width:min(100%, min(78vh,820px));margin:0 auto;aspect-ratio:1}
+.grid{display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(16,1fr);width:100%;height:100%;border:1.5px solid #858b94;background:white;touch-action:manipulation}
+.cell{border:0.6px solid #c8cdd4;background:#fff;display:flex;align-items:stretch;justify-content:stretch;padding:0;overflow:hidden;cursor:pointer;min-width:0;min-height:0}
+.cell:hover{background:#f0f4fa}
+.cell.selected{outline:2px solid var(--accent);outline-offset:-2px;background:#edf2fb}
+.cell svg{display:block;width:100%;height:100%;overflow:hidden;pointer-events:none;flex:1 1 100%}
+.sidebar{position:sticky;top:16px}.sidebar h2{font-size:17px;margin:0 0 5px}
+.sidebar p{font-size:13px;line-height:1.45;color:var(--muted);margin:0 0 14px}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:9px}.palette-item{display:flex;flex-direction:column;gap:5px;min-width:0}.color-select{width:100%;border:1px solid #d5d9df;border-radius:7px;padding:6px 5px;background:#fff;font-size:11px;color:var(--ink)}
+.tool{width:100%;border:1.5px solid #d9dde3;background:#fff;border-radius:10px;padding:10px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px}
+.tool:hover{border-color:#8fa4c7;background:#f8faff}
+.tool.active{border-color:var(--accent);background:var(--accent2);box-shadow:inset 0 0 0 1px var(--accent)}
+.preview{width:48px;height:48px}
+.preview svg{width:100%;height:100%}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+button{font:inherit}
+.action{border:1px solid #d5d9df;background:white;border-radius:8px;padding:9px 8px;font-size:12px;cursor:pointer;color:var(--ink)}
+.action:hover{background:#f2f4f7}
+.action.primary{background:var(--accent);border-color:var(--accent);color:white}
+.action:disabled{opacity:.4;cursor:not-allowed}
+.status{margin-top:13px;padding:10px;border-radius:8px;background:#f4f6f8;font-size:12px;color:#49515d;line-height:1.45}
+.status ul{margin:6px 0 0;padding-left:16px}
+.status li{margin-bottom:3px}
+kbd{background:#fff;border:1px solid #cfd4dc;border-radius:4px;padding:1px 5px;font-family:monospace;font-size:11px;color:#252525}
+.selected-info{font-size:12px;margin-top:12px;color:var(--muted);min-height:30px}
+footer{max-width:1250px;margin:0 auto 24px;padding:0 18px;color:var(--muted);font-size:12px}
+@media(max-width:700px){main{grid-template-columns:1fr}.grid-wrap{width:min(100%,88vw)}.sidebar{position:static;order:0}.palette{grid-template-columns:repeat(4,1fr)}.tool{padding:7px 3px}.preview{width:36px;height:36px}}
+@media(max-width:480px){main{padding:0 10px;margin:12px auto;gap:12px}.panel{padding:11px}.grid-wrap{width:100%}.palette{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Diseña tu estampación LEGO</h1>
+  <p>Construye tu composición en una retícula de 16 × 16. Cada casilla admite una sola figura.</p>
+</header>
+<main>
+  <section class="panel">
+    <div class="board-head">
+      <strong>Tu retícula · 16 × 16</strong>
+      <span class="small" id="counter">0 / 256 casillas ocupadas</span>
+    </div>
+    <div class="grid-wrap"><div class="grid" id="grid" aria-label="Retícula de 16 por 16"></div></div>
+  </section>
+  <aside class="panel sidebar">
+    <h2>Elige una figura</h2>
+    <p>Selecciona una forma y elige su color en el menú situado debajo. Después pulsa una casilla para colocarla. Cada figura conserva su propio color, aunque añadas otras del mismo tipo con colores distintos. Para sustituir una figura, elige otra forma y su color y vuelve a pulsar la casilla ocupada: cambiará directamente, sin tener que borrarla.</p>
+    <div class="palette" id="palette">
+      <div class="palette-item"><button class="tool active" data-shape="square"><span class="preview" id="prev-square"></span>Cuadrado</button><select class="color-select" data-color-shape="square" aria-label="Color del cuadrado"></select></div>
+      <div class="palette-item"><button class="tool" data-shape="circle"><span class="preview" id="prev-circle"></span>Círculo</button><select class="color-select" data-color-shape="circle" aria-label="Color del círculo"></select></div>
+      <div class="palette-item"><button class="tool" data-shape="quarter"><span class="preview" id="prev-quarter"></span>1/4 de círculo</button><select class="color-select" data-color-shape="quarter" aria-label="Color del cuarto de círculo"></select></div>
+      <div class="palette-item"><button class="tool" data-shape="arch"><span class="preview" id="prev-arch"></span>Forma U</button><select class="color-select" data-color-shape="arch" aria-label="Color de la forma U"></select></div>
+    </div>
+    <div class="selected-info" id="selection">Figura elegida: cuadrado.</div>
+    <div class="actions">
+      <button class="action" id="rotate" disabled>↻ Girar ¼ de vuelta</button>
+      <button class="action" id="erase" disabled>⌫ Borrar casilla</button>
+      <button class="action" id="undo" disabled>↶ Deshacer</button>
+      <button class="action" id="redo" disabled>↷ Rehacer</button>
+      <button class="action" id="clear">Limpiar todo</button>
+      <button class="action primary" id="export">Descargar PNG</button>
+      <button class="action" id="print">Imprimir</button>
+      <button class="action" id="save">Guardar diseño</button>
+      <button class="action" id="load">Abrir diseño</button>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    <div class="status">
+      <strong>Atajos rápidos:</strong>
+      <ul>
+        <li><strong>Clic derecho</strong> en una pieza: gira ¼ de vuelta.</li>
+        <li><kbd>Supr</kbd> / <kbd>Borrar</kbd>: elimina la pieza seleccionada.</li>
+        <li><kbd>C</kbd>: cambia el color de la pieza seleccionada.</li>
+        <li><kbd>M</kbd>: cambia la forma de la pieza seleccionada.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+<footer>Plantilla digital de aula · Las figuras ocupan toda la casilla, sin márgenes, y solo pueden girarse en cuartos de vuelta.</footer>
+<script>
+const N=16, grid=document.getElementById('grid');
+const shapeKeys=['square','circle','quarter','arch'];
+const names={square:'cuadrado',circle:'círculo',quarter:'1/4 de círculo',arch:'Forma U'};
+const shapes={
+ square:'<rect class="shape square" x="0" y="0" width="100" height="100"/>',
+ circle:'<circle class="shape circle" cx="50" cy="50" r="50"/>',
+ // Sector de un cuarto de círculo: ocupa el cuadrado completo y tiene el centro en la esquina inferior derecha.
+ quarter:'<path class="shape quarter" d="M100 0 L100 100 L0 100 A100 100 0 0 1 100 0 Z"/>',
+ // Figura en D: lado izquierdo recto y extremo derecho semicircular.
+ arch:'<path class="shape arch" d="M0 0 H50 A50 50 0 0 1 50 100 H0 Z"/>'
+};
+const colorOptions=[
+ {name:'Cian',value:'#19c6e8'},
+ {name:'Rojo',value:'#ff0808'},
+ {name:'Amarillo',value:'#f2ed00'},
+ {name:'Negro',value:'#111111'}
+];
+let shapeColors={square:'#ff0808',circle:'#19c6e8',quarter:'#f2ed00',arch:'#111111'};
+let cells=Array(N*N).fill(null), selectedTool='square', selectedCell=null, undoStack=[], redoStack=[];
+
+function svgFor(item){
+ const color=item.color||shapeColors[item.shape];
+ return `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${item.rotation||0} 50 50)"><g fill="${color}">${shapes[item.shape].replace(/ class="shape [^"]+"/, "")}</g></g></svg>`;
+}
+
+function setActiveTool(shape){
+ selectedTool=shape;
+ document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('active',x.dataset.shape===shape));
+}
+
+function render(){
+ grid.innerHTML='';
+ cells.forEach((item,i)=>{
+  const b=document.createElement('button');
+  b.className='cell'+(selectedCell===i?' selected':'');
+  b.setAttribute('aria-label',`Fila ${Math.floor(i/N)+1}, columna ${i%N+1}${item?', '+names[item.shape]:', vacía'}`);
+  if(item)b.innerHTML=svgFor(item);
+  b.addEventListener('click',()=>clickCell(i));
+  // Atajo 1: Clic derecho en la celda -> gira la pieza 90 grados (1 clic = 1 giro)
+  b.addEventListener('contextmenu',(e)=>{
+   e.preventDefault();
+   selectedCell=i;
+   if(cells[i]){
+    snapshot();
+    cells[i].rotation=((cells[i].rotation||0)+90)%360;
+   }
+   render();
+  });
+  grid.appendChild(b);
+ });
+ const count=cells.filter(Boolean).length;
+ document.getElementById('counter').textContent=`${count} / 256 casillas ocupadas`;
+ document.getElementById('rotate').disabled=selectedCell===null||!cells[selectedCell];
+ document.getElementById('erase').disabled=selectedCell===null||!cells[selectedCell];
+ document.getElementById('undo').disabled=!undoStack.length;
+ document.getElementById('redo').disabled=!redoStack.length;
+ document.getElementById('selection').textContent=selectedCell!==null&&cells[selectedCell]
+  ?`Casilla seleccionada: fila ${Math.floor(selectedCell/N)+1}, columna ${selectedCell%N+1}. Figura: ${names[cells[selectedCell].shape]}. Color: ${colorOptions.find(c=>c.value===(cells[selectedCell].color||shapeColors[cells[selectedCell].shape]))?.name||'personalizado'}. Giro: ${cells[selectedCell].rotation||0}°.`
+  :(selectedCell!==null?`Casilla vacía seleccionada: fila ${Math.floor(selectedCell/N)+1}, columna ${selectedCell%N+1}.`:`Figura elegida: ${names[selectedTool]}.`);
+}
+
+function snapshot(){
+ undoStack.push(JSON.stringify(cells));
+ if(undoStack.length>100)undoStack.shift();
+ redoStack=[];
+}
+
+function clickCell(i){
+ if(cells[i]){
+  const current=cells[i];
+  const chosenColor=shapeColors[selectedTool];
+  if(selectedTool!==current.shape || chosenColor!==(current.color||shapeColors[current.shape])){
+   snapshot();
+   cells[i]={shape:selectedTool,color:chosenColor,rotation:0};
+   selectedCell=i;
+  }else{
+   selectedCell=i;
+  }
+ }else if(selectedTool){
+  snapshot();
+  cells[i]={shape:selectedTool,color:shapeColors[selectedTool],rotation:0};
+  selectedCell=i;
+ }
+ render();
+}
+
+document.querySelectorAll('.tool').forEach(btn=>{
+ btn.addEventListener('click',()=>{
+  setActiveTool(btn.dataset.shape);
+  selectedCell=null;
+  render();
+ });
+});
+
+function updateShapePreviews(){
+ Object.keys(shapes).forEach(shape=>{
+  document.getElementById('prev-'+shape).innerHTML=`<svg viewBox="0 0 100 100"><g fill="${shapeColors[shape]}">${shapes[shape].replace(/ class="shape [^"]+"/,'')}</g></svg>`;
+ });
+ document.querySelectorAll('.color-select').forEach(select=>{select.value=shapeColors[select.dataset.colorShape];});
+}
+
+document.querySelectorAll('.color-select').forEach(select=>{
+ select.innerHTML=colorOptions.map(c=>`<option value="${c.value}">${c.name}</option>`).join('');
+ select.value=shapeColors[select.dataset.colorShape];
+ select.addEventListener('change',()=>{
+  shapeColors[select.dataset.colorShape]=select.value;
+  updateShapePreviews();
+  render();
+ });
+});
+updateShapePreviews();
+
+function rotateSelected(){
+ if(selectedCell===null||!cells[selectedCell])return;
+ snapshot();
+ cells[selectedCell].rotation=((cells[selectedCell].rotation||0)+90)%360;
+ render();
+}
+
+function eraseSelected(){
+ if(selectedCell===null||!cells[selectedCell])return;
+ snapshot();
+ cells[selectedCell]=null;
+ selectedCell=null;
+ render();
+}
+
+function cycleColor(){
+ if(selectedCell!==null && cells[selectedCell]){
+  const current=cells[selectedCell];
+  const currentColor=current.color||shapeColors[current.shape];
+  const idx=colorOptions.findIndex(c=>c.value===currentColor);
+  const nextColor=colorOptions[(idx+1)%colorOptions.length].value;
+  snapshot();
+  current.color=nextColor;
+  shapeColors[current.shape]=nextColor;
+  updateShapePreviews();
+  render();
+ }else if(selectedTool){
+  const idx=colorOptions.findIndex(c=>c.value===shapeColors[selectedTool]);
+  const nextColor=colorOptions[(idx+1)%colorOptions.length].value;
+  shapeColors[selectedTool]=nextColor;
+  updateShapePreviews();
+  render();
+ }
+}
+
+function cycleShape(){
+ if(selectedCell!==null){
+  const current=cells[selectedCell];
+  if(current){
+   const idx=shapeKeys.indexOf(current.shape);
+   const nextShape=shapeKeys[(idx+1)%shapeKeys.length];
+   snapshot();
+   cells[selectedCell]={
+    shape:nextShape,
+    color:current.color||shapeColors[nextShape],
+    rotation:current.rotation||0
+   };
+   setActiveTool(nextShape);
+   render();
+  }else{
+   // Si la celda seleccionada está vacía, coloca la figura actual
+   snapshot();
+   cells[selectedCell]={
+    shape:selectedTool,
+    color:shapeColors[selectedTool],
+    rotation:0
+   };
+   render();
+  }
+ }else{
+  const idx=shapeKeys.indexOf(selectedTool);
+  const nextShape=shapeKeys[(idx+1)%shapeKeys.length];
+  setActiveTool(nextShape);
+  render();
+ }
+}
+
+// Atajos de teclado: Eliminar (Delete/Backspace), C (Color) y M (Forma)
+document.addEventListener('keydown',(e)=>{
+ const tag=e.target.tagName;
+ if(tag==='INPUT'||tag==='TEXTAREA')return;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+
+ const key=e.key.toLowerCase();
+
+ // Atajo 2: Eliminar forma en la celda seleccionada
+ if(e.key==='Delete'||e.key==='Backspace'){
+  if(selectedCell!==null && cells[selectedCell]){
+   e.preventDefault();
+   eraseSelected();
+  }
+  return;
+ }
+
+ // Atajo 3: Tecla "c" -> cambiar color
+ if(key==='c'){
+  e.preventDefault();
+  cycleColor();
+  return;
+ }
+
+ // Atajo 4: Tecla "m" -> cambiar forma de la celda seleccionada
+ if(key==='m'){
+  e.preventDefault();
+  cycleShape();
+  return;
+ }
+});
+
+document.getElementById('rotate').onclick=rotateSelected;
+document.getElementById('erase').onclick=eraseSelected;
+document.getElementById('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(cells));cells=JSON.parse(undoStack.pop());selectedCell=null;render();};
+document.getElementById('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(cells));cells=JSON.parse(redoStack.pop());selectedCell=null;render();};
+document.getElementById('clear').onclick=()=>{if(!cells.some(Boolean))return;if(confirm('¿Quieres borrar todas las figuras?')){snapshot();cells=Array(N*N).fill(null);selectedCell=null;render();}};
+
+function drawCanvas(){
+ const size=960, cell=size/N, c=document.createElement('canvas');c.width=size;c.height=size;const ctx=c.getContext('2d');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
+ cells.forEach((item,i)=>{if(!item)return;const x=(i%N)*cell,y=Math.floor(i/N)*cell;ctx.save();ctx.translate(x+cell/2,y+cell/2);ctx.rotate((item.rotation||0)*Math.PI/180);ctx.translate(-cell/2,-cell/2);ctx.fillStyle=item.color||shapeColors[item.shape];
+ if(item.shape==='square')ctx.fillRect(0,0,cell,cell);
+ if(item.shape==='circle'){ctx.beginPath();ctx.arc(cell/2,cell/2,cell/2,0,Math.PI*2);ctx.fill();}
+ if(item.shape==='quarter'){ctx.beginPath();ctx.moveTo(cell,0);ctx.lineTo(cell,cell);ctx.lineTo(0,cell);ctx.arc(cell,cell,cell,Math.PI,Math.PI*1.5,false);ctx.closePath();ctx.fill();}
+ if(item.shape==='arch'){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(cell/2,0);ctx.arc(cell/2,cell/2,cell/2,-Math.PI/2,Math.PI/2,false);ctx.lineTo(0,cell);ctx.closePath();ctx.fill();}
+ ctx.restore();});
+ ctx.strokeStyle='#aeb4bd';ctx.lineWidth=1.2;for(let j=0;j<=N;j++){let p=j*cell;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,size);ctx.stroke();ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(size,p);ctx.stroke();}
+ return c;
+}
+
+document.getElementById('export').onclick=()=>{const a=document.createElement('a');a.download='diseno-estampacion-lego.png';a.href=drawCanvas().toDataURL('image/png');a.click();};
+document.getElementById('print').onclick=()=>{const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return;}const url=drawCanvas().toDataURL('image/png');w.document.write(`<html><head><title>Diseño LEGO</title><style>body{margin:15mm;text-align:center}img{width:min(180mm,100%);height:auto}</style></head><body><h2>Diseño de estampación LEGO</h2><img src="${url}"></body></html>`);w.document.close();w.focus();w.print();};
+document.getElementById('save').onclick=()=>{const blob=new Blob([JSON.stringify({version:2,grid:N,cells,shapeColors},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mi-diseno-lego.json';a.click();URL.revokeObjectURL(a.href);};
+document.getElementById('load').onclick=()=>document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.grid!==N||!Array.isArray(data.cells)||data.cells.length!==N*N)throw Error();cells=data.cells.map(x=>x&&shapes[x.shape]?{shape:x.shape,color:colorOptions.some(c=>c.value===x.color)?x.color:(shapeColors[x.shape]),rotation:((x.rotation||0)%360+360)%360}:null);if(data.shapeColors){Object.keys(shapeColors).forEach(k=>{if(colorOptions.some(c=>c.value===data.shapeColors[k]))shapeColors[k]=data.shapeColors[k];});updateShapePreviews();}undoStack=[];redoStack=[];selectedCell=null;render();}catch{alert('No se ha podido abrir el archivo. Comprueba que sea un diseño guardado desde esta página.');}e.target.value='';};
+
+render();
+</script>
+</body>
+</html>
